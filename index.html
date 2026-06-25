@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>대한민국 여행지 가이드</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Pretendard', sans-serif; background-color: #f8fafc; }
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen p-4 flex items-center justify-center">
+
+    <div id="app" class="max-w-md w-full bg-white rounded-3xl p-8 shadow-xl border border-slate-100">
+        <div id="header-section" class="mb-6">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-xl font-bold text-slate-800">어디로 떠나시나요?</h1>
+                <button onclick="randomPick()" class="text-xs bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full font-bold hover:bg-indigo-200">랜덤 추천</button>
+            </div>
+            
+            <!-- 랜덤 추천 결과 모달 -->
+            <div id="random-result" class="hidden fixed inset-0 flex items-center justify-center bg-slate-800/50 p-4 z-50">
+                <div class="bg-white p-6 rounded-2xl shadow-xl max-w-sm w-full text-center">
+                    <h3 class="text-lg font-bold text-slate-800 mb-2">오늘의 랜덤 여행지!</h3>
+                    <p id="result-text" class="text-indigo-600 font-bold mb-4"></p>
+                    <button onclick="document.getElementById('random-result').classList.add('hidden')" class="w-full py-2 bg-slate-800 text-white rounded-xl font-bold">확인</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="destination-grid" class="grid grid-cols-2 gap-3">
+            <!-- Destinations will render here -->
+        </div>
+    </div>
+
+    <script>
+        const destinations = [
+            { name: '서울', spots: ['경복궁', '창덕궁', '덕수궁', '국립중앙박물관', '서대문형무소', '롯데월드타워', '63빌딩', 'DDP', '코엑스몰', '익선동', '홍대', '서촌', '청계천'] },
+            { name: '강원', spots: ['설악산', '오대산', '대관령 양떼목장', '원대리 자작나무숲', '강릉 커피거리', '정동진', '주문진', '남이섬'] },
+            { name: '부산', spots: ['해운대', '광안리', '다대포', '송정', '송도', '감천문화마을', '태종대', '자갈치시장'] },
+            { name: '울산', spots: ['대왕암공원', '울기등대', '주전어촌체험마을', '간절곶', '반구천 암각화', '장생포 고래박물관'] },
+            { name: '포항', spots: ['스페이스워크', '영일대전망대', '호미곶', '구룡포 가옥거리', '오어사', '사방기념공원'] },
+            { name: '경주', spots: ['불국사', '석굴암', '대릉원', '첨성대', '동궁과 월지', '황리단길'] },
+            { name: '전주', spots: ['한옥마을', '경기전', '전동성당', '오목대', '전주난장', '전통술 박물관'] },
+            { name: '목포', spots: ['목포해상케이블카', '유달산', '고하도 전망대', '근대역사관 1관', '목포 대중음악의 전당'] },
+            { name: '거제', spots: ['외도 보타니아', '해금강', '바람의 언덕', '매미성', '거제 관광 모노레일', '학동 몽돌 해변'] },
+            { name: '대구', spots: ['근대골목', '서문시장', '김광석 다시그리기길', '수성못', '앞산 케이블카'] },
+            { name: '여수', spots: ['오동도', '여수 세계박람회장', '여수 해상케이블카', '돌산공원'] }
+        ];
+
+        let wishlist = JSON.parse(localStorage.getItem('myWishlist')) || [];
+        let visited = JSON.parse(localStorage.getItem('myVisited')) || [];
+        let notes = JSON.parse(localStorage.getItem('myNotes')) || {};
+
+        function randomPick() {
+            const allSpots = [];
+            destinations.forEach(d => d.spots.forEach(s => allSpots.push({d: d.name, n: s})));
+            const pick = allSpots[Math.floor(Math.random() * allSpots.length)];
+            
+            const resultDiv = document.getElementById('random-result');
+            const resultText = document.getElementById('result-text');
+            resultText.textContent = `${pick.d}의 ${pick.n}(으)로 떠나보세요!`;
+            resultDiv.classList.remove('hidden');
+        }
+
+        function renderDestinations() {
+            const grid = document.getElementById('destination-grid');
+            grid.innerHTML = destinations.map(d => `
+                <button onclick="showDetails('${d.name}')" 
+                        class="p-4 rounded-xl border border-slate-200 hover:bg-indigo-50 hover:border-indigo-200 transition-all font-semibold text-slate-700 text-sm">
+                    ${d.name}
+                </button>
+            `).join('');
+        }
+
+        function showDetails(name) {
+            const dest = destinations.find(d => d.name === name);
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h1 class="text-xl font-bold text-slate-800">${name} 여행지</h1>
+                        <button onclick="location.reload()" class="text-xs bg-slate-100 text-slate-600 px-3 py-1 rounded-full font-bold">뒤로가기</button>
+                    </div>
+                    <div class="space-y-3">
+                        ${dest.spots.map(spot => {
+                            const isWished = wishlist.includes(`${name}-${spot}`);
+                            const isVisited = visited.includes(`${name}-${spot}`);
+                            return `
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-700 font-medium text-sm ${isVisited ? 'line-through text-slate-400' : ''}">${spot}</span>
+                                        <div class="flex gap-2">
+                                            <button onclick="toggleVisited('${name}', '${spot}')" class="${isVisited ? 'text-green-500' : 'text-slate-300'} text-lg">✓</button>
+                                            <button onclick="toggleWish('${name}', '${spot}')" class="${isWished ? 'text-pink-500' : 'text-slate-300'} text-lg">♥</button>
+                                            <button onclick="window.open('https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name+' '+spot)}', '_blank')" class="text-indigo-600 text-[10px] font-bold bg-white px-2 py-0.5 rounded-md border">지도</button>
+                                        </div>
+                                    </div>
+                                    <textarea onchange="saveNote('${name}', '${spot}', this.value)" placeholder="메모..." class="w-full text-xs p-1 mt-1 rounded border bg-white outline-none">${notes[`${name}-${spot}`] || ''}</textarea>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleWish(name, spot) {
+            const key = `${name}-${spot}`;
+            if (wishlist.includes(key)) wishlist = wishlist.filter(item => item !== key);
+            else wishlist.push(key);
+            localStorage.setItem('myWishlist', JSON.stringify(wishlist));
+            showDetails(name);
+        }
+
+        function toggleVisited(name, spot) {
+            const key = `${name}-${spot}`;
+            if (visited.includes(key)) visited = visited.filter(item => item !== key);
+            else visited.push(key);
+            localStorage.setItem('myVisited', JSON.stringify(visited));
+            showDetails(name);
+        }
+
+        function saveNote(name, spot, val) {
+            notes[`${name}-${spot}`] = val;
+            localStorage.setItem('myNotes', JSON.stringify(notes));
+        }
+
+        renderDestinations();
+    </script>
+</body>
+</html>
